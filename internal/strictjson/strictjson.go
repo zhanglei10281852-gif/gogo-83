@@ -33,7 +33,10 @@ func Decode(data []byte, target any) error {
 		return err
 	}
 	var extra any
-	if err := decoder.Decode(&extra); err != nil && !errors.Is(err, io.EOF) {
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return errors.New("document carries a second top-level value")
+		}
 		return fmt.Errorf("trailing content: %w", err)
 	}
 	return nil
