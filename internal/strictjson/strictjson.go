@@ -32,8 +32,17 @@ func Decode(data []byte, target any) error {
 	if err := decoder.Decode(target); err != nil {
 		return err
 	}
+	// A second Decode returning io.EOF means the document held exactly one
+	// value and only whitespace followed it. Any other result is trailing
+	// content: a second value decoded cleanly, or trailing bytes that fail to
+	// parse. Both are refused rather than silently honouring the first half of
+	// a botched merge, which is the guarantee that a document which loads is
+	// the document that is running.
 	var extra any
-	if err := decoder.Decode(&extra); err != nil && !errors.Is(err, io.EOF) {
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return errors.New("trailing content: second top-level value")
+		}
 		return fmt.Errorf("trailing content: %w", err)
 	}
 	return nil
